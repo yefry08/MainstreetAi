@@ -135,25 +135,31 @@ export default function Scene({ onMapReady, onBasemapStatus, frameRef, city = DE
 
   useEffect(() => {
     const home = cityRef.current.home
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: VECTOR_STYLE,
-      center: home.center,
-      zoom: home.zoom,
-      pitch: home.pitch,
-      bearing: home.bearing,
-      antialias: true,
+    let map
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: VECTOR_STYLE,
+        center: home.center,
+        zoom: home.zoom,
+        pitch: home.pitch,
+        bearing: home.bearing,
+        antialias: true,
 
-      // --- free navigation ---
-      maxPitch: 85, // MapLibre's ceiling; effectively street level
-      minZoom: 10,
-      maxZoom: 19,
-      dragRotate: true,
-      pitchWithRotate: true,
-      touchPitch: true,
-      keyboard: true,
-      attributionControl: { compact: true },
-    })
+        // --- free navigation ---
+        maxPitch: 85, // MapLibre's ceiling; effectively street level
+        minZoom: 10,
+        maxZoom: 19,
+        dragRotate: true,
+        pitchWithRotate: true,
+        touchPitch: true,
+        keyboard: true,
+        attributionControl: { compact: true },
+      })
+    } catch {
+      onBasemapStatus?.('offline')
+      return undefined
+    }
     mapRef.current = map
 
     // A slower zoom rate than the default. At the default, one notch of a

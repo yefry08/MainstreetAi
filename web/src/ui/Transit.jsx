@@ -30,6 +30,7 @@ export default function Transit({ city = 'pristina' }) {
   const tr = useT()
   const [data, setData] = useState(undefined)
   const [pick, setPick] = useState(null)
+  const [mapUnavailable, setMapUnavailable] = useState(false)
   const ref = useRef(null)
   const mapRef = useRef(null)
 
@@ -53,10 +54,17 @@ export default function Transit({ city = 'pristina' }) {
 
   useEffect(() => {
     if (!data || !ref.current) return
-    const map = new maplibregl.Map({
-      container: ref.current, style: STYLE, center: [data.centre[1], data.centre[0]], zoom: 12.3,
-      attributionControl: { compact: true },
-    })
+    setMapUnavailable(false)
+    let map
+    try {
+      map = new maplibregl.Map({
+        container: ref.current, style: STYLE, center: [data.centre[1], data.centre[0]], zoom: 12.3,
+        attributionControl: { compact: true },
+      })
+    } catch {
+      setMapUnavailable(true)
+      return undefined
+    }
     mapRef.current = map
     map.on('load', () => {
       const fc = (features) => ({ type: 'FeatureCollection', features })
@@ -140,7 +148,12 @@ export default function Transit({ city = 'pristina' }) {
       <div className="transit-grid">
         <div className="transit-map" ref={ref} role="img"
              aria-label={tr('Map of bus routes, stops with their 400 m catchment, and flagged areas.',
-                            'Mapa de rutas de bus, paradas con su radio de 400 m y zonas marcadas.')} />
+                            'Mapa de rutas de bus, paradas con su radio de 400 m y zonas marcadas.')}>
+          {mapUnavailable && <p className="try-fine">{tr(
+            'The map needs WebGL, which this browser could not start.',
+            'El mapa necesita WebGL, que este navegador no pudo iniciar.'
+          )}</p>}
+        </div>
         <section className="transit-list">
           <h2>{tr('Review list', 'Lista de revisión')}</h2>
           <ol>
