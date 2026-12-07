@@ -30,6 +30,7 @@ export default function Green({ city = 'pristina', onCityParam }) {
   const [data, setData] = useState(undefined)   // undefined loading | null failed | result
   const [error, setError] = useState(null)
   const [mode, setMode] = useState('trees')      // trees | bike
+  const [mapUnavailable, setMapUnavailable] = useState(false)
   const ref = useRef(null)
   const mapRef = useRef(null)
   const c = SITE_CITIES.find((x) => citySlug(x) === city) ?? SITE_CITIES.find((x) => citySlug(x) === SITE.defaultCity.green)
@@ -56,8 +57,15 @@ export default function Green({ city = 'pristina', onCityParam }) {
 
   useEffect(() => {
     if (!data || !ref.current) return
-    const map = new maplibregl.Map({ container: ref.current, style: STYLE,
-      center: [data.centre[1], data.centre[0]], zoom: data.zoom ?? 14.2, attributionControl: { compact: true } })
+    setMapUnavailable(false)
+    let map
+    try {
+      map = new maplibregl.Map({ container: ref.current, style: STYLE,
+        center: [data.centre[1], data.centre[0]], zoom: data.zoom ?? 14.2, attributionControl: { compact: true } })
+    } catch {
+      setMapUnavailable(true)
+      return undefined
+    }
     mapRef.current = map
     map.on('load', () => {
       map.addSource('trees', { type: 'geojson', data: fc(data.trees.points.map((pt) => ({
@@ -161,7 +169,12 @@ export default function Green({ city = 'pristina', onCityParam }) {
              aria-label={mode === 'trees'
                ? tr('Map of mapped trees and streets without shade.', 'Mapa de árboles mapeados y calles sin sombra.')
                : tr('Map of the bike network, streets that would join it, and main streets without a lane.',
-                    'Mapa de la red ciclista, las calles que la unirían y las avenidas sin ciclovía.')} />
+                    'Mapa de la red ciclista, las calles que la unirían y las avenidas sin ciclovía.')}>
+          {mapUnavailable && <p className="try-fine">{tr(
+            'The map needs WebGL, which this browser could not start.',
+            'El mapa necesita WebGL, que este navegador no pudo iniciar.'
+          )}</p>}
+        </div>
         <section className="transit-list">
           {mode === 'trees' ? (
             <>
